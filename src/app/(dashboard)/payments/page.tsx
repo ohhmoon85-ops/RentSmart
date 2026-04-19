@@ -5,11 +5,11 @@ import { Payment, PaymentStatus } from '@/types'
 import { getPayments, markPaymentPaid, markPaymentPartial, generatePayments } from '@/lib/mock-data'
 import { formatCurrency, formatDate, calcOverdueDays } from '@/lib/utils'
 import { PaymentStatusBadge } from '@/components/ui/StatusBadge'
+import { ModalOverlay } from '@/components/ui/ModalOverlay'
 import {
   CreditCard, CheckCircle2, AlertTriangle, Clock,
-  Loader2, ChevronLeft, ChevronRight, Send
+  Loader2, ChevronLeft, ChevronRight, Send, Printer, FileText,
 } from 'lucide-react'
-import { format } from 'date-fns'
 
 export default function PaymentsPage() {
   const now = new Date()
@@ -139,14 +139,15 @@ export default function PaymentsPage() {
 function PaymentRow({ payment, isUpdating, onMarkPaid, onRefresh }: {
   payment: Payment; isUpdating: boolean; onMarkPaid: () => void; onRefresh: () => void
 }) {
-  const unit   = payment.unit   as { unit_number: string; building: { name: string } } | undefined
-  const tenant = payment.tenant as { name: string; phone: string } | undefined
+  const unit    = payment.unit    as { unit_number: string; building: { name: string } } | undefined
+  const tenant  = payment.tenant  as { name: string; phone: string } | undefined
   const overdueDays = payment.status === 'overdue' || (payment.status === 'pending' && new Date(payment.due_date) < new Date())
     ? calcOverdueDays(payment.due_date, payment.paid_date)
     : 0
 
   const [showPartialForm, setShowPartialForm] = useState(false)
   const [partialAmount, setPartialAmount]     = useState(payment.amount_due)
+  const [showReceipt, setShowReceipt]         = useState(false)
 
   function sendKakaoAlert() {
     alert(`[데모 모드] ${tenant?.name ?? ''}님께 납부 알림을 발송했습니다.`)
@@ -160,74 +161,186 @@ function PaymentRow({ payment, isUpdating, onMarkPaid, onRefresh }: {
   }
 
   return (
-    <div className={`px-5 py-4 hover:bg-gray-50/50 transition-colors ${overdueDays > 0 ? 'bg-red-50/30' : ''}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
-            payment.status === 'paid' ? 'bg-teal-50' : overdueDays > 0 ? 'bg-red-50' : 'bg-gray-50'
-          }`}>
-            {payment.status === 'paid' ? <CheckCircle2 className="w-5 h-5 text-teal-600" />
-              : overdueDays > 0 ? <AlertTriangle className="w-5 h-5 text-red-500" />
-              : <Clock className="w-5 h-5 text-gray-400" />}
-          </div>
-          <div>
-            <div className="font-medium text-gray-900 text-sm">{unit?.building?.name} {unit?.unit_number}호</div>
-            <div className="text-xs text-gray-500 mt-0.5">{tenant?.name} · {tenant?.phone}</div>
-            <div className="text-xs text-gray-400 mt-0.5">
-              납부예정: {formatDate(payment.due_date)}
-              {payment.paid_date && ` → 납부: ${formatDate(payment.paid_date)}`}
-              {overdueDays > 0 && <span className="text-red-600 font-medium ml-1">({overdueDays}일 연체)</span>}
+    <>
+      <div className={`px-5 py-4 hover:bg-gray-50/50 transition-colors ${overdueDays > 0 ? 'bg-red-50/30' : ''}`}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
+              payment.status === 'paid' ? 'bg-teal-50' : overdueDays > 0 ? 'bg-red-50' : 'bg-gray-50'
+            }`}>
+              {payment.status === 'paid' ? <CheckCircle2 className="w-5 h-5 text-teal-600" />
+                : overdueDays > 0 ? <AlertTriangle className="w-5 h-5 text-red-500" />
+                : <Clock className="w-5 h-5 text-gray-400" />}
+            </div>
+            <div>
+              <div className="font-medium text-gray-900 text-sm">{unit?.building?.name} {unit?.unit_number}호</div>
+              <div className="text-xs text-gray-500 mt-0.5">{tenant?.name} · {tenant?.phone}</div>
+              <div className="text-xs text-gray-400 mt-0.5">
+                납부예정: {formatDate(payment.due_date)}
+                {payment.paid_date && ` → 납부: ${formatDate(payment.paid_date)}`}
+                {overdueDays > 0 && <span className="text-red-600 font-medium ml-1">({overdueDays}일 연체)</span>}
+              </div>
             </div>
           </div>
-        </div>
-        <div className="flex flex-col items-end gap-2 flex-shrink-0">
-          <div className="text-right">
-            <div className="font-semibold text-gray-900 text-sm">{formatCurrency(payment.amount_due)}</div>
-            {payment.amount_paid > 0 && payment.amount_paid < payment.amount_due && (
-              <div className="text-xs text-orange-600">납부 {formatCurrency(payment.amount_paid)}</div>
-            )}
-          </div>
-          <PaymentStatusBadge status={payment.status} />
-          {payment.status !== 'paid' && (
+          <div className="flex flex-col items-end gap-2 flex-shrink-0">
+            <div className="text-right">
+              <div className="font-semibold text-gray-900 text-sm">{formatCurrency(payment.amount_due)}</div>
+              {payment.amount_paid > 0 && payment.amount_paid < payment.amount_due && (
+                <div className="text-xs text-orange-600">납부 {formatCurrency(payment.amount_paid)}</div>
+              )}
+            </div>
+            <PaymentStatusBadge status={payment.status} />
             <div className="flex items-center gap-1.5">
-              <button
-                onClick={onMarkPaid} disabled={isUpdating}
-                className="text-xs bg-teal-600 text-white px-2.5 py-1 rounded-md hover:bg-teal-700 disabled:opacity-50 flex items-center gap-1"
-              >
-                {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
-                입금 확인
-              </button>
-              <button
-                onClick={() => setShowPartialForm(!showPartialForm)}
-                className="text-xs border border-gray-200 text-gray-600 px-2.5 py-1 rounded-md hover:bg-gray-50"
-              >
-                부분납부
-              </button>
-              <button
-                onClick={sendKakaoAlert}
-                className="text-xs border border-gray-200 text-gray-600 px-2.5 py-1 rounded-md hover:bg-gray-50 flex items-center gap-1"
-                title="카톡 알림 발송"
-              >
-                <Send className="w-3 h-3" />
-              </button>
+              {payment.status === 'paid' ? (
+                <button
+                  onClick={() => setShowReceipt(true)}
+                  className="text-xs border border-teal-200 text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md hover:bg-teal-100 flex items-center gap-1"
+                >
+                  <FileText className="w-3 h-3" /> 영수증
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={onMarkPaid} disabled={isUpdating}
+                    className="text-xs bg-teal-600 text-white px-2.5 py-1 rounded-md hover:bg-teal-700 disabled:opacity-50 flex items-center gap-1"
+                  >
+                    {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                    입금 확인
+                  </button>
+                  <button
+                    onClick={() => setShowPartialForm(!showPartialForm)}
+                    className="text-xs border border-gray-200 text-gray-600 px-2.5 py-1 rounded-md hover:bg-gray-50"
+                  >
+                    부분납부
+                  </button>
+                  <button
+                    onClick={sendKakaoAlert}
+                    className="text-xs border border-gray-200 text-gray-600 px-2.5 py-1 rounded-md hover:bg-gray-50 flex items-center gap-1"
+                    title="카톡 알림 발송"
+                  >
+                    <Send className="w-3 h-3" />
+                  </button>
+                </>
+              )}
             </div>
-          )}
+          </div>
         </div>
+
+        {showPartialForm && (
+          <form onSubmit={handlePartialPay} className="mt-3 flex items-center gap-2 bg-orange-50 rounded-lg p-3">
+            <span className="text-xs text-gray-600 whitespace-nowrap">납부금액:</span>
+            <input
+              type="number" value={partialAmount}
+              onChange={e => setPartialAmount(parseInt(e.target.value) || 0)}
+              max={payment.amount_due} min={0} step={10000}
+              className="flex-1 border border-gray-200 rounded px-2 py-1 text-sm"
+            />
+            <button type="submit" className="text-xs bg-orange-600 text-white px-3 py-1.5 rounded-md hover:bg-orange-700">저장</button>
+            <button type="button" onClick={() => setShowPartialForm(false)} className="text-xs text-gray-400">취소</button>
+          </form>
+        )}
       </div>
 
-      {showPartialForm && (
-        <form onSubmit={handlePartialPay} className="mt-3 flex items-center gap-2 bg-orange-50 rounded-lg p-3">
-          <span className="text-xs text-gray-600 whitespace-nowrap">납부금액:</span>
-          <input
-            type="number" value={partialAmount}
-            onChange={e => setPartialAmount(parseInt(e.target.value) || 0)}
-            max={payment.amount_due} min={0} step={10000}
-            className="flex-1 border border-gray-200 rounded px-2 py-1 text-sm"
-          />
-          <button type="submit" className="text-xs bg-orange-600 text-white px-3 py-1.5 rounded-md hover:bg-orange-700">저장</button>
-          <button type="button" onClick={() => setShowPartialForm(false)} className="text-xs text-gray-400">취소</button>
-        </form>
+      {showReceipt && (
+        <ReceiptModal payment={payment} onClose={() => setShowReceipt(false)} />
       )}
+    </>
+  )
+}
+
+function ReceiptModal({ payment, onClose }: { payment: Payment; onClose: () => void }) {
+  const unit     = payment.unit     as { unit_number: string; building: { name: string; address?: string } } | undefined
+  const tenant   = payment.tenant   as { name: string; phone: string } | undefined
+  const contract = payment.contract as { monthly_rent: number; maintenance_fee: number } | undefined
+
+  const monthlyRent    = contract?.monthly_rent    ?? 0
+  const maintenanceFee = contract?.maintenance_fee ?? 0
+
+  function handlePrint() {
+    const el = document.getElementById('receipt-print-area')
+    if (!el) return
+    const win = window.open('', '_blank', 'width=400,height=600')
+    if (!win) return
+    win.document.write(`
+      <html><head><title>납부 영수증</title>
+      <style>
+        body { font-family: -apple-system, 'Noto Sans KR', sans-serif; margin: 0; padding: 24px; }
+        .header { background: #1A365D; color: white; text-align: center; padding: 20px; border-radius: 8px 8px 0 0; }
+        .body { padding: 20px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px; }
+        .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
+        .total { background: #f0fdfa; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; font-weight: bold; margin-top: 12px; }
+        .footer { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 16px; }
+      </style></head><body>${el.innerHTML}</body></html>
+    `)
+    win.document.close()
+    win.focus()
+    win.print()
+    win.close()
+  }
+
+  return (
+    <ModalOverlay onClose={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-sm mx-4 overflow-hidden shadow-2xl">
+        <div id="receipt-print-area">
+          {/* 헤더 */}
+          <div className="bg-[#1A365D] px-6 py-5 text-center text-white">
+            <div className="text-xs text-blue-300 tracking-widest mb-1">납 부 영 수 증</div>
+            <div className="font-bold text-xl">집주인노트</div>
+            <div className="text-blue-200 text-sm mt-1">{payment.payment_year}년 {payment.payment_month}월 임대료</div>
+          </div>
+
+          {/* 내용 */}
+          <div className="px-6 py-5 space-y-3">
+            <ReceiptRow label="임차인" value={tenant?.name ?? '-'} />
+            <ReceiptRow label="연락처" value={tenant?.phone ?? '-'} />
+            <ReceiptRow label="건물·호실" value={`${unit?.building?.name ?? ''} ${unit?.unit_number ?? ''}호`} />
+            <ReceiptRow label="납부 예정일" value={formatDate(payment.due_date)} />
+            <ReceiptRow label="납부 확인일" value={payment.paid_date ? formatDate(payment.paid_date) : '-'} />
+
+            <div className="border-t border-gray-100 pt-3 space-y-2">
+              {monthlyRent > 0 && <ReceiptRow label="월세" value={formatCurrency(monthlyRent)} />}
+              {maintenanceFee > 0 && <ReceiptRow label="관리비" value={formatCurrency(maintenanceFee)} />}
+            </div>
+
+            <div className="bg-teal-50 border border-teal-100 rounded-xl px-4 py-3 flex justify-between items-center">
+              <span className="font-semibold text-gray-700">합 계</span>
+              <span className="font-bold text-[#1A365D] text-lg">{formatCurrency(payment.amount_paid || payment.amount_due)}</span>
+            </div>
+
+            <div className="text-center text-xs text-gray-400 pt-1">
+              발급일: {formatDate(new Date().toISOString().slice(0, 10))}
+            </div>
+          </div>
+        </div>
+
+        {/* 버튼 */}
+        <div className="px-6 pb-5 flex gap-2 border-t border-gray-50 pt-4">
+          <button
+            onClick={handlePrint}
+            className="flex-1 bg-[#1A365D] text-white py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 hover:bg-navy-800"
+          >
+            <Printer className="w-4 h-4" /> 인쇄
+          </button>
+          <button
+            onClick={() => alert(`[데모 모드] ${tenant?.name ?? ''}님께 납부 영수증을 카톡으로 발송했습니다.`)}
+            className="flex-1 bg-[#FEE500] text-[#191919] py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 hover:bg-yellow-300"
+          >
+            카톡 발송
+          </button>
+          <button onClick={onClose} className="px-3 border border-gray-200 rounded-lg text-gray-400 hover:text-gray-600 text-sm">
+            닫기
+          </button>
+        </div>
+      </div>
+    </ModalOverlay>
+  )
+}
+
+function ReceiptRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between items-center py-0.5">
+      <span className="text-sm text-gray-500">{label}</span>
+      <span className="text-sm font-medium text-gray-800">{value}</span>
     </div>
   )
 }
