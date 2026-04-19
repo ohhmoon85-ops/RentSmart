@@ -107,6 +107,8 @@ export interface Payment {
   paid_date: string | null
   amount_due: number
   amount_paid: number
+  rent_amount: number
+  maintenance_amount: number
   status: PaymentStatus
   overdue_days: number
   memo: string | null

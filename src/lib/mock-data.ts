@@ -72,11 +72,15 @@ const mkPayment = (
   year: number, month: number, dueDate: string, paidDate: string | null,
   amtDue: number, amtPaid: number, status: Payment['status'], overdueDays: number,
   uNum: string, bName: string, tName: string, tPhone: string,
+  rentAmt = 0, maintAmt = 0,
 ): Payment => ({
   id, contract_id: cid, unit_id: uid, tenant_id: tid, owner_id: OID,
   payment_year: year, payment_month: month,
   due_date: dueDate, paid_date: paidDate,
-  amount_due: amtDue, amount_paid: amtPaid, status, overdue_days: overdueDays,
+  amount_due: amtDue, amount_paid: amtPaid,
+  rent_amount: rentAmt || amtDue,
+  maintenance_amount: maintAmt,
+  status, overdue_days: overdueDays,
   memo: null,
   notified_d_minus3: false, notified_d0: false,
   notified_d_plus1: false, notified_d_plus3: false,
@@ -87,17 +91,17 @@ const mkPayment = (
 })
 
 let _payments: Payment[] = [
-  mkPayment('p1','c1','u1','t1', 2026,4,'2026-04-05','2026-04-04', 850_000, 850_000,'paid',    0, '101','강남 원룸',     '김철수','010-1234-5678'),
-  mkPayment('p2','c2','u2','t2', 2026,4,'2026-04-10','2026-04-09', 750_000, 750_000,'paid',    0, '102','강남 원룸',     '이영희','010-2345-6789'),
-  mkPayment('p3','c3','u3','t3', 2026,4,'2026-04-15', null,         980_000,       0,'overdue', 4, '201','강남 원룸',     '박민준','010-3456-7890'),
-  mkPayment('p4','c4','u4','t4', 2026,4,'2026-04-20', null,         680_000,       0,'pending', 0, '301','마포 오피스텔', '최수진','010-4567-8901'),
-  mkPayment('p5','c5','u5','t5', 2026,4,'2026-04-25', null,         680_000,       0,'pending', 0, '302','마포 오피스텔', '정호영','010-5678-9012'),
-  mkPayment('p6','c6','u7','t6', 2026,4,'2026-04-05','2026-04-05', 630_000, 630_000,'paid',    0, '402','마포 오피스텔', '오세훈','010-6789-0123'),
+  mkPayment('p1','c1','u1','t1', 2026,4,'2026-04-05','2026-04-04', 850_000, 850_000,'paid',    0, '101','강남 원룸',     '김철수','010-1234-5678', 800_000, 50_000),
+  mkPayment('p2','c2','u2','t2', 2026,4,'2026-04-10','2026-04-09', 750_000, 750_000,'paid',    0, '102','강남 원룸',     '이영희','010-2345-6789', 700_000, 50_000),
+  mkPayment('p3','c3','u3','t3', 2026,4,'2026-04-15', null,         980_000,       0,'overdue', 4, '201','강남 원룸',     '박민준','010-3456-7890', 900_000, 80_000),
+  mkPayment('p4','c4','u4','t4', 2026,4,'2026-04-20', null,         680_000,       0,'pending', 0, '301','마포 오피스텔', '최수진','010-4567-8901', 650_000, 30_000),
+  mkPayment('p5','c5','u5','t5', 2026,4,'2026-04-25', null,         680_000,       0,'pending', 0, '302','마포 오피스텔', '정호영','010-5678-9012', 650_000, 30_000),
+  mkPayment('p6','c6','u7','t6', 2026,4,'2026-04-05','2026-04-05', 630_000, 630_000,'paid',    0, '402','마포 오피스텔', '오세훈','010-6789-0123', 600_000, 30_000),
   // 2025년 12월 (세무 데이터용)
-  mkPayment('p25_1','c1','u1','t1', 2025,12,'2025-12-05','2025-12-04', 850_000, 850_000,'paid',0,'101','강남 원룸','김철수','010-1234-5678'),
-  mkPayment('p25_2','c2','u2','t2', 2025,12,'2025-12-10','2025-12-09', 750_000, 750_000,'paid',0,'102','강남 원룸','이영희','010-2345-6789'),
-  mkPayment('p25_3','c3','u3','t3', 2025,12,'2025-12-15','2025-12-14', 980_000, 980_000,'paid',0,'201','강남 원룸','박민준','010-3456-7890'),
-  mkPayment('p25_4','c4','u4','t4', 2025,12,'2025-12-20','2025-12-19', 680_000, 680_000,'paid',0,'301','마포 오피스텔','최수진','010-4567-8901'),
+  mkPayment('p25_1','c1','u1','t1', 2025,12,'2025-12-05','2025-12-04', 850_000, 850_000,'paid',0,'101','강남 원룸','김철수','010-1234-5678', 800_000, 50_000),
+  mkPayment('p25_2','c2','u2','t2', 2025,12,'2025-12-10','2025-12-09', 750_000, 750_000,'paid',0,'102','강남 원룸','이영희','010-2345-6789', 700_000, 50_000),
+  mkPayment('p25_3','c3','u3','t3', 2025,12,'2025-12-15','2025-12-14', 980_000, 980_000,'paid',0,'201','강남 원룸','박민준','010-3456-7890', 900_000, 80_000),
+  mkPayment('p25_4','c4','u4','t4', 2025,12,'2025-12-20','2025-12-19', 680_000, 680_000,'paid',0,'301','마포 오피스텔','최수진','010-4567-8901', 650_000, 30_000),
 ]
 
 let _expenses: Expense[] = [
@@ -337,6 +341,28 @@ export function markPaymentPaid(id: string): void {
   )
 }
 
+export function updatePaymentAmounts(
+  id: string,
+  rentAmount: number,
+  maintenanceAmount: number,
+  dueDate: string,
+  memo: string,
+): void {
+  _payments = _payments.map(p =>
+    p.id === id
+      ? {
+          ...p,
+          rent_amount: rentAmount,
+          maintenance_amount: maintenanceAmount,
+          amount_due: rentAmount + maintenanceAmount,
+          due_date: dueDate,
+          memo: memo || null,
+          updated_at: new Date().toISOString(),
+        }
+      : p
+  )
+}
+
 export function markPaymentPartial(id: string, amount: number): void {
   const today = new Date().toISOString().slice(0, 10)
   _payments = _payments.map(p =>
@@ -365,6 +391,7 @@ export function generatePayments(year: number, month: number): number {
       year, month, dueDate, null,
       c.monthly_rent + c.maintenance_fee, 0, 'pending', 0,
       u?.unit_number ?? '', b?.name ?? '', t?.name ?? '', t?.phone ?? '',
+      c.monthly_rent, c.maintenance_fee,
     )
     _payments = [..._payments, p]
     created++

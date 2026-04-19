@@ -2,13 +2,13 @@
 
 import { useState, useCallback } from 'react'
 import { Payment, PaymentStatus } from '@/types'
-import { getPayments, markPaymentPaid, markPaymentPartial, generatePayments, getMockProfile } from '@/lib/mock-data'
+import { getPayments, markPaymentPaid, markPaymentPartial, generatePayments, getMockProfile, updatePaymentAmounts } from '@/lib/mock-data'
 import { formatCurrency, formatDate, calcOverdueDays } from '@/lib/utils'
 import { PaymentStatusBadge } from '@/components/ui/StatusBadge'
 import { ModalOverlay } from '@/components/ui/ModalOverlay'
 import {
   CreditCard, CheckCircle2, AlertTriangle, Clock,
-  Loader2, ChevronLeft, ChevronRight, Send, Printer, FileText, Receipt,
+  Loader2, ChevronLeft, ChevronRight, Send, Printer, FileText, Receipt, Pencil,
 } from 'lucide-react'
 
 export default function PaymentsPage() {
@@ -149,6 +149,7 @@ function PaymentRow({ payment, isUpdating, onMarkPaid, onRefresh }: {
   const [partialAmount, setPartialAmount]     = useState(payment.amount_due)
   const [showReceipt, setShowReceipt]         = useState(false)
   const [showInvoice, setShowInvoice]         = useState(false)
+  const [showEdit, setShowEdit]               = useState(false)
 
   function sendKakaoAlert() {
     alert(`[데모 모드] ${tenant?.name ?? ''}님께 납부 알림을 발송했습니다.`)
@@ -184,10 +185,27 @@ function PaymentRow({ payment, isUpdating, onMarkPaid, onRefresh }: {
             </div>
           </div>
           <div className="flex flex-col items-end gap-2 flex-shrink-0">
-            <div className="text-right">
-              <div className="font-semibold text-gray-900 text-sm">{formatCurrency(payment.amount_due)}</div>
-              {payment.amount_paid > 0 && payment.amount_paid < payment.amount_due && (
-                <div className="text-xs text-orange-600">납부 {formatCurrency(payment.amount_paid)}</div>
+            <div className="text-right flex items-start gap-2">
+              <div>
+                <div className="font-semibold text-gray-900 text-sm">{formatCurrency(payment.amount_due)}</div>
+                {payment.rent_amount > 0 && (
+                  <div className="text-xs text-gray-400">
+                    월세 {formatCurrency(payment.rent_amount)}
+                    {payment.maintenance_amount > 0 && ` + 관리비 ${formatCurrency(payment.maintenance_amount)}`}
+                  </div>
+                )}
+                {payment.amount_paid > 0 && payment.amount_paid < payment.amount_due && (
+                  <div className="text-xs text-orange-600">납부 {formatCurrency(payment.amount_paid)}</div>
+                )}
+              </div>
+              {payment.status !== 'paid' && (
+                <button
+                  onClick={() => setShowEdit(true)}
+                  className="p-1 text-gray-300 hover:text-[#1A365D] hover:bg-gray-100 rounded transition-colors"
+                  title="청구금액 수정"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
               )}
             </div>
             <PaymentStatusBadge status={payment.status} />
@@ -255,7 +273,88 @@ function PaymentRow({ payment, isUpdating, onMarkPaid, onRefresh }: {
       {showInvoice && (
         <InvoiceModal payment={payment} onClose={() => setShowInvoice(false)} />
       )}
+      {showEdit && (
+        <PaymentEditModal payment={payment} onClose={() => setShowEdit(false)} onSave={() => { setShowEdit(false); onRefresh() }} />
+      )}
     </>
+  )
+}
+
+function PaymentEditModal({ payment, onClose, onSave }: {
+  payment: Payment; onClose: () => void; onSave: () => void
+}) {
+  const unit   = payment.unit   as { unit_number: string; building: { name: string } } | undefined
+  const tenant = payment.tenant as { name: string } | undefined
+
+  const [rentAmount,   setRentAmount]   = useState(payment.rent_amount)
+  const [maintAmount,  setMaintAmount]  = useState(payment.maintenance_amount)
+  const [dueDate,      setDueDate]      = useState(payment.due_date)
+  const [memo,         setMemo]         = useState(payment.memo ?? '')
+
+  const total = rentAmount + maintAmount
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    updatePaymentAmounts(payment.id, rentAmount, maintAmount, dueDate, memo)
+    onSave()
+  }
+
+  return (
+    <ModalOverlay onClose={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-sm mx-4 overflow-hidden shadow-2xl">
+        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+          <div>
+            <h2 className="font-semibold text-[#1A365D]">청구금액 수정</h2>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {unit?.building?.name} {unit?.unit_number}호 · {tenant?.name} · {payment.payment_year}년 {payment.payment_month}월
+            </p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">✕</button>
+        </div>
+        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+          <div>
+            <label className="text-sm font-medium text-gray-700 block mb-1.5">월세 (원)</label>
+            <input
+              type="number" value={rentAmount}
+              onChange={e => setRentAmount(parseInt(e.target.value) || 0)}
+              min={0} step={10000} className="input-field"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-gray-700 block mb-1.5">관리비 (원)</label>
+            <input
+              type="number" value={maintAmount}
+              onChange={e => setMaintAmount(parseInt(e.target.value) || 0)}
+              min={0} step={10000} className="input-field"
+            />
+          </div>
+          <div className="bg-blue-50 rounded-lg px-4 py-2.5 flex justify-between items-center">
+            <span className="text-sm font-semibold text-gray-700">청구 합계</span>
+            <span className="font-bold text-[#1A365D]">{formatCurrency(total)}</span>
+          </div>
+          <div>
+            <label className="text-sm font-medium text-gray-700 block mb-1.5">납부 기한</label>
+            <input
+              type="date" value={dueDate}
+              onChange={e => setDueDate(e.target.value)}
+              required className="input-field"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-gray-700 block mb-1.5">메모</label>
+            <input
+              type="text" value={memo}
+              onChange={e => setMemo(e.target.value)}
+              className="input-field" placeholder="특이사항 입력 (선택)"
+            />
+          </div>
+          <div className="flex gap-3 pt-1">
+            <button type="button" onClick={onClose} className="flex-1 border border-gray-200 py-2.5 rounded-lg text-sm font-medium text-gray-600">취소</button>
+            <button type="submit" className="flex-1 bg-[#1A365D] text-white py-2.5 rounded-lg text-sm font-medium">저장</button>
+          </div>
+        </form>
+      </div>
+    </ModalOverlay>
   )
 }
 
@@ -348,14 +447,13 @@ function ReceiptModal({ payment, onClose }: { payment: Payment; onClose: () => v
 }
 
 function InvoiceModal({ payment, onClose }: { payment: Payment; onClose: () => void }) {
-  const unit     = payment.unit     as { unit_number: string; building: { name: string; address?: string } } | undefined
-  const tenant   = payment.tenant   as { name: string; phone: string } | undefined
-  const contract = payment.contract as { monthly_rent: number; maintenance_fee: number } | undefined
-  const profile  = getMockProfile()
+  const unit    = payment.unit   as { unit_number: string; building: { name: string; address?: string } } | undefined
+  const tenant  = payment.tenant as { name: string; phone: string } | undefined
+  const profile = getMockProfile()
 
-  const monthlyRent    = contract?.monthly_rent    ?? 0
-  const maintenanceFee = contract?.maintenance_fee ?? 0
-  const total          = monthlyRent + maintenanceFee
+  const monthlyRent    = payment.rent_amount
+  const maintenanceFee = payment.maintenance_amount
+  const total          = payment.amount_due
 
   function handlePrint() {
     const el = document.getElementById('invoice-print-area')
