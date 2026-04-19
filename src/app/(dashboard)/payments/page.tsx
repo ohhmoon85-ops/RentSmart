@@ -369,7 +369,11 @@ function InvoiceModal({ payment, onClose }: { payment: Payment; onClose: () => v
         .header { background: #1A365D; color: white; text-align: center; padding: 20px; border-radius: 8px 8px 0 0; }
         .body { padding: 20px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px; }
         .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
-        .total { background: #eff6ff; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; font-weight: bold; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: #f3f4f6; padding: 8px 10px; text-align: left; font-size: 12px; }
+        th:last-child, td:last-child { text-align: right; }
+        td { padding: 8px 10px; border-bottom: 1px solid #f3f4f6; }
+        tr:last-child td { background: #eff6ff; font-weight: bold; color: #1A365D; }
         .account { background: #f8fafc; border-radius: 8px; padding: 12px 16px; margin-top: 12px; font-size: 13px; }
         .footer { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 16px; }
       </style></head><body>${el.innerHTML}</body></html>
@@ -398,16 +402,35 @@ function InvoiceModal({ payment, onClose }: { payment: Payment; onClose: () => v
             <ReceiptRow label="건물·호실" value={`${unit?.building?.name ?? ''} ${unit?.unit_number ?? ''}호`} />
             <ReceiptRow label="납부 기한" value={formatDate(payment.due_date)} />
 
-            {/* 청구 내역 */}
-            <div className="border-t border-gray-100 pt-3 space-y-2">
-              <div className="text-xs font-semibold text-gray-500 mb-1">청구 내역</div>
-              {monthlyRent > 0 && <ReceiptRow label="월 세" value={formatCurrency(monthlyRent)} />}
-              {maintenanceFee > 0 && <ReceiptRow label="관 리 비" value={formatCurrency(maintenanceFee)} />}
-            </div>
-
-            <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 flex justify-between items-center">
-              <span className="font-semibold text-gray-700">청구 합계</span>
-              <span className="font-bold text-[#1A365D] text-lg">{formatCurrency(total)}</span>
+            {/* 청구 내역 표 */}
+            <div className="border-t border-gray-100 pt-3">
+              <div className="text-xs font-semibold text-gray-500 mb-2">청구 내역</div>
+              <table className="w-full text-sm border-collapse">
+                <thead>
+                  <tr className="bg-gray-100">
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-600 rounded-tl-lg">항목</th>
+                    <th className="text-right px-3 py-2 text-xs font-semibold text-gray-600">단가</th>
+                    <th className="text-right px-3 py-2 text-xs font-semibold text-gray-600 rounded-tr-lg">청구금액</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-b border-gray-100">
+                    <td className="px-3 py-2.5 text-gray-700">월세</td>
+                    <td className="px-3 py-2.5 text-right text-gray-500">{formatCurrency(monthlyRent)}</td>
+                    <td className="px-3 py-2.5 text-right font-medium text-gray-900">{formatCurrency(monthlyRent)}</td>
+                  </tr>
+                  <tr className="border-b border-gray-100">
+                    <td className="px-3 py-2.5 text-gray-700">관리비</td>
+                    <td className="px-3 py-2.5 text-right text-gray-500">{formatCurrency(maintenanceFee)}</td>
+                    <td className="px-3 py-2.5 text-right font-medium text-gray-900">{formatCurrency(maintenanceFee)}</td>
+                  </tr>
+                  <tr className="bg-blue-50">
+                    <td className="px-3 py-3 font-bold text-[#1A365D] rounded-bl-lg">청구 합계</td>
+                    <td className="px-3 py-3"></td>
+                    <td className="px-3 py-3 text-right font-bold text-[#1A365D] text-base rounded-br-lg">{formatCurrency(total)}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
             {/* 납부 계좌 */}
