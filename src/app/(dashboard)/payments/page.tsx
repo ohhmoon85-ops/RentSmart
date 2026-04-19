@@ -2,13 +2,13 @@
 
 import { useState, useCallback } from 'react'
 import { Payment, PaymentStatus } from '@/types'
-import { getPayments, markPaymentPaid, markPaymentPartial, generatePayments } from '@/lib/mock-data'
+import { getPayments, markPaymentPaid, markPaymentPartial, generatePayments, getMockProfile } from '@/lib/mock-data'
 import { formatCurrency, formatDate, calcOverdueDays } from '@/lib/utils'
 import { PaymentStatusBadge } from '@/components/ui/StatusBadge'
 import { ModalOverlay } from '@/components/ui/ModalOverlay'
 import {
   CreditCard, CheckCircle2, AlertTriangle, Clock,
-  Loader2, ChevronLeft, ChevronRight, Send, Printer, FileText,
+  Loader2, ChevronLeft, ChevronRight, Send, Printer, FileText, Receipt,
 } from 'lucide-react'
 
 export default function PaymentsPage() {
@@ -148,6 +148,7 @@ function PaymentRow({ payment, isUpdating, onMarkPaid, onRefresh }: {
   const [showPartialForm, setShowPartialForm] = useState(false)
   const [partialAmount, setPartialAmount]     = useState(payment.amount_due)
   const [showReceipt, setShowReceipt]         = useState(false)
+  const [showInvoice, setShowInvoice]         = useState(false)
 
   function sendKakaoAlert() {
     alert(`[데모 모드] ${tenant?.name ?? ''}님께 납부 알림을 발송했습니다.`)
@@ -214,6 +215,13 @@ function PaymentRow({ payment, isUpdating, onMarkPaid, onRefresh }: {
                     부분납부
                   </button>
                   <button
+                    onClick={() => setShowInvoice(true)}
+                    className="text-xs border border-[#1A365D]/30 text-[#1A365D] bg-blue-50 px-2.5 py-1 rounded-md hover:bg-blue-100 flex items-center gap-1"
+                    title="임대료 청구서"
+                  >
+                    <Receipt className="w-3 h-3" /> 청구서
+                  </button>
+                  <button
                     onClick={sendKakaoAlert}
                     className="text-xs border border-gray-200 text-gray-600 px-2.5 py-1 rounded-md hover:bg-gray-50 flex items-center gap-1"
                     title="카톡 알림 발송"
@@ -243,6 +251,9 @@ function PaymentRow({ payment, isUpdating, onMarkPaid, onRefresh }: {
 
       {showReceipt && (
         <ReceiptModal payment={payment} onClose={() => setShowReceipt(false)} />
+      )}
+      {showInvoice && (
+        <InvoiceModal payment={payment} onClose={() => setShowInvoice(false)} />
       )}
     </>
   )
@@ -323,6 +334,105 @@ function ReceiptModal({ payment, onClose }: { payment: Payment; onClose: () => v
           </button>
           <button
             onClick={() => alert(`[데모 모드] ${tenant?.name ?? ''}님께 납부 영수증을 카톡으로 발송했습니다.`)}
+            className="flex-1 bg-[#FEE500] text-[#191919] py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 hover:bg-yellow-300"
+          >
+            카톡 발송
+          </button>
+          <button onClick={onClose} className="px-3 border border-gray-200 rounded-lg text-gray-400 hover:text-gray-600 text-sm">
+            닫기
+          </button>
+        </div>
+      </div>
+    </ModalOverlay>
+  )
+}
+
+function InvoiceModal({ payment, onClose }: { payment: Payment; onClose: () => void }) {
+  const unit     = payment.unit     as { unit_number: string; building: { name: string; address?: string } } | undefined
+  const tenant   = payment.tenant   as { name: string; phone: string } | undefined
+  const contract = payment.contract as { monthly_rent: number; maintenance_fee: number } | undefined
+  const profile  = getMockProfile()
+
+  const monthlyRent    = contract?.monthly_rent    ?? 0
+  const maintenanceFee = contract?.maintenance_fee ?? 0
+  const total          = monthlyRent + maintenanceFee
+
+  function handlePrint() {
+    const el = document.getElementById('invoice-print-area')
+    if (!el) return
+    const win = window.open('', '_blank', 'width=480,height=680')
+    if (!win) return
+    win.document.write(`
+      <html><head><title>임대료 청구서</title>
+      <style>
+        body { font-family: -apple-system, 'Noto Sans KR', sans-serif; margin: 0; padding: 24px; }
+        .header { background: #1A365D; color: white; text-align: center; padding: 20px; border-radius: 8px 8px 0 0; }
+        .body { padding: 20px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px; }
+        .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
+        .total { background: #eff6ff; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; font-weight: bold; margin-top: 12px; }
+        .account { background: #f8fafc; border-radius: 8px; padding: 12px 16px; margin-top: 12px; font-size: 13px; }
+        .footer { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 16px; }
+      </style></head><body>${el.innerHTML}</body></html>
+    `)
+    win.document.close()
+    win.focus()
+    win.print()
+    win.close()
+  }
+
+  return (
+    <ModalOverlay onClose={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-sm mx-4 overflow-hidden shadow-2xl">
+        <div id="invoice-print-area">
+          {/* 헤더 */}
+          <div className="bg-[#1A365D] px-6 py-5 text-center text-white">
+            <div className="text-xs text-blue-300 tracking-widest mb-1">임 대 료 청 구 서</div>
+            <div className="font-bold text-xl">집주인노트</div>
+            <div className="text-blue-200 text-sm mt-1">{payment.payment_year}년 {payment.payment_month}월분</div>
+          </div>
+
+          {/* 수신 / 건물 */}
+          <div className="px-6 py-5 space-y-3">
+            <ReceiptRow label="수신" value={`${tenant?.name ?? '-'} 님`} />
+            <ReceiptRow label="연락처" value={tenant?.phone ?? '-'} />
+            <ReceiptRow label="건물·호실" value={`${unit?.building?.name ?? ''} ${unit?.unit_number ?? ''}호`} />
+            <ReceiptRow label="납부 기한" value={formatDate(payment.due_date)} />
+
+            {/* 청구 내역 */}
+            <div className="border-t border-gray-100 pt-3 space-y-2">
+              <div className="text-xs font-semibold text-gray-500 mb-1">청구 내역</div>
+              {monthlyRent > 0 && <ReceiptRow label="월 세" value={formatCurrency(monthlyRent)} />}
+              {maintenanceFee > 0 && <ReceiptRow label="관 리 비" value={formatCurrency(maintenanceFee)} />}
+            </div>
+
+            <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 flex justify-between items-center">
+              <span className="font-semibold text-gray-700">청구 합계</span>
+              <span className="font-bold text-[#1A365D] text-lg">{formatCurrency(total)}</span>
+            </div>
+
+            {/* 납부 계좌 */}
+            <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 space-y-1">
+              <div className="text-xs font-semibold text-gray-500 mb-1">납부 계좌</div>
+              <div className="text-sm text-gray-700">임대인: {profile.full_name ?? '집주인'}</div>
+              <div className="text-sm font-medium text-gray-900">국민은행 123-456-789012 (예금주: {profile.full_name ?? '집주인'})</div>
+            </div>
+
+            <div className="text-center text-xs text-gray-400 pt-1">
+              발급일: {formatDate(new Date().toISOString().slice(0, 10))}
+            </div>
+          </div>
+        </div>
+
+        {/* 버튼 */}
+        <div className="px-6 pb-5 flex gap-2 border-t border-gray-50 pt-4">
+          <button
+            onClick={handlePrint}
+            className="flex-1 bg-[#1A365D] text-white py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 hover:bg-navy-800"
+          >
+            <Printer className="w-4 h-4" /> 인쇄
+          </button>
+          <button
+            onClick={() => alert(`[데모 모드] ${tenant?.name ?? ''}님께 ${payment.payment_year}년 ${payment.payment_month}월 청구서를 카톡으로 발송했습니다.`)}
             className="flex-1 bg-[#FEE500] text-[#191919] py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 hover:bg-yellow-300"
           >
             카톡 발송
