@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react'
 import { Tenant, TenantFormData } from '@/types'
 import { getTenants, addTenant, updateTenant, deleteTenant } from '@/lib/mock-data'
 import { formatPhone } from '@/lib/utils'
+import { ModalOverlay } from '@/components/ui/ModalOverlay'
 import { Plus, Users, Phone, Mail, Edit2, Trash2, Loader2, Search } from 'lucide-react'
 
 type TenantRow = Tenant & {
@@ -136,8 +137,8 @@ function TenantFormModal({ tenant, onClose, onSave }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={onClose}>
-      <div className="bg-white rounded-2xl w-full max-w-md mx-4" onClick={e => e.stopPropagation()}>
+    <ModalOverlay onClose={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-md mx-4">
         <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
           <h2 className="font-semibold text-[#1A365D]">{tenant ? '임차인 수정' : '임차인 등록'}</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">✕</button>
@@ -168,6 +169,6 @@ function TenantFormModal({ tenant, onClose, onSave }: {
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   )
 }

@@ -6,6 +6,8 @@ import {
   getBuildings, addBuilding, updateBuilding, deleteBuilding,
   addUnit, deleteUnit,
 } from '@/lib/mock-data'
+import { UnitStatusBadge } from '@/components/ui/StatusBadge'
+import { ModalOverlay, FormField } from '@/components/ui/ModalOverlay'
 import { Plus, Building2, ChevronDown, ChevronUp, Edit2, Trash2, Home, MapPin, Loader2 } from 'lucide-react'
 
 export default function BuildingsPage() {
@@ -168,12 +170,6 @@ function BuildingCard({ building, expanded, onToggle, onEdit, onDelete, onAddUni
   )
 }
 
-function UnitStatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = { occupied: 'bg-teal-50 text-teal-700 border border-teal-200', vacant: 'bg-gray-100 text-gray-600', pending: 'bg-yellow-50 text-yellow-700 border border-yellow-200' }
-  const labels: Record<string, string> = { occupied: '입주중', vacant: '공실', pending: '계약대기' }
-  return <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${map[status] ?? map.vacant}`}>{labels[status] ?? '공실'}</span>
-}
-
 function EmptyBuildings({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
@@ -308,21 +304,3 @@ function UnitFormModal({ buildingId, buildings, onClose, onSave }: {
   )
 }
 
-function ModalOverlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={onClose}>
-      <div onClick={e => e.stopPropagation()}>{children}</div>
-    </div>
-  )
-}
-
-function FormField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="text-sm font-medium text-gray-700 block mb-1.5">
-        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
-      </label>
-      {children}
-    </div>
-  )
-}

@@ -157,16 +157,16 @@ export interface DashboardStats {
   expiring_soon_count: number    // 계약 만료 90일 이내
 }
 
-// ---- Tax Summary --------------------------------------------
-export interface TaxSummary {
+// ---- Tax Data (세무자료 페이지) ----------------------------
+export interface TaxData {
   year: number
-  total_rent_income: number
-  total_deposit_income: number    // 간주임대료
-  total_maintenance_income: number
-  total_expenses: number
-  net_income: number
-  estimated_tax_separate: number  // 분리과세 예상세액
-  estimated_tax_combined: number  // 종합과세 예상세액 (근로소득 입력 필요)
+  totalRentIncome: number
+  totalMaintenanceIncome: number
+  totalExpenses: number
+  totalDeposit: number
+  deemedRent: number
+  payments: { month: number; amount: number; unit: string }[]
+  expensesByCategory: { category: string; amount: number }[]
 }
 
 // ---- Form Types ---------------------------------------------

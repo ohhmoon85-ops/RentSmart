@@ -87,12 +87,11 @@ export function calcDeemedRent(
 }
 
 // ---- 분리과세 vs 종합과세 비교 --------------------------------
-export function calcSeparateTax(rentalIncome: number): number {
-  // 분리과세: 수입금액 × (1 - 필요경비율 50% 또는 60%) × 14%
-  // 등록 임대사업자 미등록: 필요경비율 50%
-  const expenseRatio = 0.5
+// isRegistered=true: 등록 임대사업자 필요경비율 60%, false: 미등록 50%
+export function calcSeparateTax(rentalIncome: number, isRegistered = false): number {
+  const expenseRatio = isRegistered ? 0.6 : 0.5
   const taxableIncome = rentalIncome * (1 - expenseRatio)
-  const basicDeduction = 2_000_000 // 기본공제 200만
+  const basicDeduction = 2_000_000
   return Math.max(0, Math.floor((taxableIncome - basicDeduction) * 0.14))
 }
 

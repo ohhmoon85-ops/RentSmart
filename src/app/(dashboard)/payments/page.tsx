@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { Payment, PaymentStatus, PAYMENT_STATUS_LABELS } from '@/types'
+import { Payment, PaymentStatus } from '@/types'
 import { getPayments, markPaymentPaid, markPaymentPartial, generatePayments } from '@/lib/mock-data'
 import { formatCurrency, formatDate, calcOverdueDays } from '@/lib/utils'
+import { PaymentStatusBadge } from '@/components/ui/StatusBadge'
 import {
   CreditCard, CheckCircle2, AlertTriangle, Clock,
   Loader2, ChevronLeft, ChevronRight, Send
@@ -228,20 +229,6 @@ function PaymentRow({ payment, isUpdating, onMarkPaid, onRefresh }: {
         </form>
       )}
     </div>
-  )
-}
-
-function PaymentStatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    paid:    'bg-teal-50 text-teal-700 border border-teal-200',
-    pending: 'bg-gray-100 text-gray-600',
-    overdue: 'bg-red-50 text-red-700 border border-red-200',
-    partial: 'bg-orange-50 text-orange-700 border border-orange-200',
-  }
-  return (
-    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${map[status] ?? map.pending}`}>
-      {PAYMENT_STATUS_LABELS[status as PaymentStatus] ?? status}
-    </span>
   )
 }
 

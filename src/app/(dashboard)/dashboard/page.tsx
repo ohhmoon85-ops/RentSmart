@@ -4,6 +4,7 @@ import {
   getAllUnitsWithBuilding, getPayments, getActiveContracts, getMockProfile,
 } from '@/lib/mock-data'
 import { formatCurrency, formatDate, calcDaysUntilExpiry } from '@/lib/utils'
+import { UnitStatusBadge, PaymentStatusBadge } from '@/components/ui/StatusBadge'
 import Link from 'next/link'
 import { AlertTriangle, Clock, Home, TrendingUp, ArrowRight } from 'lucide-react'
 
@@ -198,23 +199,3 @@ export default function DashboardPage() {
   )
 }
 
-function UnitStatusBadge({ status }: { status: string }) {
-  const map: Record<string, { label: string; className: string }> = {
-    occupied: { label: '입주중',   className: 'bg-teal-50 text-teal-700 border border-teal-200' },
-    vacant:   { label: '공실',     className: 'bg-gray-100 text-gray-600 border border-gray-200' },
-    pending:  { label: '계약대기', className: 'bg-yellow-50 text-yellow-700 border border-yellow-200' },
-  }
-  const s = map[status] ?? map.vacant
-  return <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${s.className}`}>{s.label}</span>
-}
-
-function PaymentStatusBadge({ status }: { status: string }) {
-  const map: Record<string, { label: string; className: string }> = {
-    paid:    { label: '납부완료', className: 'bg-teal-50 text-teal-700 border border-teal-200' },
-    pending: { label: '납부대기', className: 'bg-gray-100 text-gray-600 border border-gray-200' },
-    overdue: { label: '연체중',   className: 'bg-red-50 text-red-700 border border-red-200' },
-    partial: { label: '부분납부', className: 'bg-orange-50 text-orange-700 border border-orange-200' },
-  }
-  const s = map[status] ?? map.pending
-  return <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${s.className}`}>{s.label}</span>
-}

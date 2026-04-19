@@ -7,6 +7,8 @@ import {
   addContract, terminateContract,
 } from '@/lib/mock-data'
 import { formatCurrency, formatDate, calcDaysUntilExpiry, getExpiryUrgency } from '@/lib/utils'
+import { ContractStatusBadge } from '@/components/ui/StatusBadge'
+import { ModalOverlay } from '@/components/ui/ModalOverlay'
 import { Plus, FileText, Calendar, Loader2, AlertTriangle, Clock } from 'lucide-react'
 import { format } from 'date-fns'
 
@@ -141,12 +143,6 @@ function ContractCard({ contract, onRefresh }: { contract: Contract; onRefresh: 
   )
 }
 
-function ContractStatusBadge({ status }: { status: string }) {
-  const map: Record<string, string>    = { active: 'bg-teal-50 text-teal-700 border border-teal-200', expired: 'bg-gray-100 text-gray-600', terminated: 'bg-red-50 text-red-700 border border-red-200' }
-  const labels: Record<string, string> = { active: '활성', expired: '만료', terminated: '해지' }
-  return <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${map[status] ?? map.expired}`}>{labels[status] ?? status}</span>
-}
-
 function ContractFormModal({ buildings, tenants, onClose, onSave }: {
   buildings: { id: string; name: string; units: { id: string; unit_number: string }[] }[]
   tenants: { id: string; name: string; phone: string }[]
@@ -170,6 +166,7 @@ function ContractFormModal({ buildings, tenants, onClose, onSave }: {
     e.preventDefault()
     setError('')
     if (!form.unit_id || !form.tenant_id) { setError('호실과 임차인을 선택하세요'); return }
+    if (form.start_date >= form.end_date) { setError('계약 만료일은 시작일 이후여야 합니다'); return }
     setSaving(true)
     setTimeout(() => {
       addContract(form)
@@ -179,8 +176,8 @@ function ContractFormModal({ buildings, tenants, onClose, onSave }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={onClose}>
-      <div className="bg-white rounded-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+    <ModalOverlay onClose={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white">
           <h2 className="font-semibold text-[#1A365D]">계약 등록</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">✕</button>
@@ -245,6 +242,6 @@ function ContractFormModal({ buildings, tenants, onClose, onSave }: {
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   )
 }

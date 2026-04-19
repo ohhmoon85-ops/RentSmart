@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react'
 import { Expense, ExpenseFormData, EXPENSE_CATEGORY_LABELS } from '@/types'
 import { getExpenses, getBuildings, addExpense, deleteExpense } from '@/lib/mock-data'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { ModalOverlay } from '@/components/ui/ModalOverlay'
 import { Plus, Receipt, Trash2, Upload } from 'lucide-react'
 import { format } from 'date-fns'
 
@@ -161,8 +162,8 @@ function ExpenseFormModal({ buildings, onClose, onSave }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={onClose}>
-      <div className="bg-white rounded-2xl w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+    <ModalOverlay onClose={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white">
           <h2 className="font-semibold text-[#1A365D]">경비 등록</h2>
           <button onClick={onClose} className="text-gray-400">✕</button>
@@ -223,6 +224,6 @@ function ExpenseFormModal({ buildings, onClose, onSave }: {
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   )
 }

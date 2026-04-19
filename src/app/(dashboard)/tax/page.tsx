@@ -2,19 +2,9 @@
 
 import { useState, useCallback } from 'react'
 import { getTaxData } from '@/lib/mock-data'
-import { formatCurrency, calcDeemedRent, calcSeparateTax } from '@/lib/utils'
+import { formatCurrency, calcSeparateTax } from '@/lib/utils'
+import { TaxData } from '@/types'
 import { Calculator, FileText, Download, Info, ChevronDown, ChevronUp } from 'lucide-react'
-
-interface TaxData {
-  year: number
-  totalRentIncome: number
-  totalMaintenanceIncome: number
-  totalExpenses: number
-  totalDeposit: number
-  deemedRent: number
-  payments: { month: number; amount: number; unit: string }[]
-  expensesByCategory: { category: string; amount: number }[]
-}
 
 export default function TaxPage() {
   const [year, setYear]           = useState(new Date().getFullYear() - 1)
@@ -29,7 +19,7 @@ export default function TaxPage() {
   }, [])
 
   const grossIncome      = taxData.totalRentIncome + taxData.deemedRent
-  const separateTax      = calcSeparateTax(grossIncome)
+  const separateTax      = calcSeparateTax(grossIncome, isRegistered)
   const netForCombined   = Math.max(0, grossIncome - taxData.totalExpenses - 2_000_000)
   const combinedWithOther = otherIncome + netForCombined
   const combinedTax      = calcCombinedTax(combinedWithOther) - calcCombinedTax(otherIncome)
@@ -142,7 +132,7 @@ export default function TaxPage() {
             </div>
             <div className="text-2xl font-bold text-gray-900">{formatCurrency(separateTax)}</div>
             <div className="text-xs text-gray-500 mt-1">
-              과세표준: {formatCurrency(Math.max(0, grossIncome * (isRegistered ? 0.4 : 0.5) - 2_000_000))}
+              과세표준: {formatCurrency(Math.max(0, grossIncome * (1 - (isRegistered ? 0.6 : 0.5)) - 2_000_000))}
             </div>
           </div>
           <div className={`rounded-xl p-4 border-2 ${combinedTax < separateTax ? 'border-[#0D9488] bg-teal-50' : 'border-gray-100 bg-gray-50'}`}>
