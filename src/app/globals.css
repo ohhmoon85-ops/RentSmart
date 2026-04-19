@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 215 25% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 25% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 25% 15%;
+    --primary: 215 57% 24%;      /* Deep Navy #1A365D */
+    --primary-foreground: 0 0% 98%;
+    --secondary: 174 87% 31%;    /* Teal #0D9488 */
+    --secondary-foreground: 0 0% 98%;
+    --muted: 214 12% 95%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 174 87% 95%;
+    --accent-foreground: 174 87% 20%;
+    --destructive: 0 72% 47%;    /* Red #C62828 */
+    --destructive-foreground: 0 0% 98%;
+    --border: 214 20% 88%;
+    --input: 214 20% 88%;
+    --ring: 215 57% 24%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    word-break: keep-all;
+  }
+  /* 한국어 폰트 최적화 */
+  body, input, textarea, select, button {
+    font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  }
+}
+
+@layer utilities {
+  /* 상태 뱃지 색상 */
+  .status-occupied  { @apply bg-teal-50 text-teal-700 border border-teal-200; }
+  .status-vacant    { @apply bg-gray-50 text-gray-600 border border-gray-200; }
+  .status-pending   { @apply bg-yellow-50 text-yellow-700 border border-yellow-200; }
+  .status-overdue   { @apply bg-red-50 text-red-700 border border-red-200; }
+  .status-paid      { @apply bg-teal-50 text-teal-700 border border-teal-200; }
+  .status-partial   { @apply bg-orange-50 text-orange-700 border border-orange-200; }
+
+  /* 공통 입력 필드 */
+  .input-field {
+    @apply w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white;
+  }
+}
